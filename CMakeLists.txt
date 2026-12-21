@@ -201,6 +201,7 @@ if(WAYLAND_SUPPORT_FOUND)
         src/WallpaperEngine/Render/Drivers/Output/WaylandOutput.h
         src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.cpp
         src/WallpaperEngine/Render/Drivers/Output/WaylandOutputViewport.h
+        src/WallpaperEngine/Render/Drivers/Output/WaylandOutputSelection.h
         src/WallpaperEngine/Input/Drivers/WaylandMouseInput.cpp
         src/WallpaperEngine/Input/Drivers/WaylandMouseInput.h
         ${WAYLAND_OUTPUT_DIR}/xdg-shell-protocol.c
@@ -570,7 +571,8 @@ if(BUILD_TESTING)
         src/WallpaperEngine/Testing/Cases/PulseAudioPlayingDetector.cpp
         src/WallpaperEngine/Testing/Cases/TextPadding.cpp
         src/WallpaperEngine/Testing/Cases/MediaSourceThrottle.cpp
-        src/WallpaperEngine/Testing/Cases/MediaSourceFallback.cpp)
+        src/WallpaperEngine/Testing/Cases/MediaSourceFallback.cpp
+        src/WallpaperEngine/Testing/Cases/WaylandOutputSelection.cpp)
 endif()
 
 add_library(
