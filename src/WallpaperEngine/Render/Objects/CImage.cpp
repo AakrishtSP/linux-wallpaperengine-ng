@@ -1323,6 +1323,17 @@ void CImage::setupPasses () {
     }
 }
 
+bool CImage::isDependency () const {
+    for (const auto& object : this->getScene ().getScene ().objects) {
+	if (object->id != this->getId ()
+	    && std::ranges::find (object->dependencies, this->getId ()) != object->dependencies.end ()) {
+	    return true;
+	}
+    }
+
+    return false;
+}
+
 bool CImage::shouldRenderFinalPass (bool isLastPass) const {
     if (!isLastPass || !this->getImage ().visible->value->getBool ()) {
 	return false;
@@ -1384,7 +1395,9 @@ void CImage::render () {
 	return;
     }
 
-    if (!this->getImage ().visible->value->getBool ()) {
+    // hidden layers still render into their composite FBO when another layer depends on them;
+    // shouldRenderFinalPass keeps them off the screen
+    if (!this->getImage ().visible->value->getBool () && !this->isDependency ()) {
 	return;
     }
 
