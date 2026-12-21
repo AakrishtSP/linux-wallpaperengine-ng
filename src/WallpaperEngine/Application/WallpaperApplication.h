@@ -92,7 +92,7 @@ private:
     /**
      * @return If rendering should pause: something is fullscreen or SIGUSR1 asked for it
      */
-    [[nodiscard]] bool shouldPause () const;
+    [[nodiscard]] bool shouldPause ();
     /**
      * Sets up an asset locator for the given background
      *
@@ -181,6 +181,17 @@ private:
     std::vector<std::size_t> buildPlaylistOrder (const ApplicationContext::PlaylistDefinition& definition);
     void ensureBrowserForProject (const Project& project);
     bool makeAnyViewportCurrent () const;
+    /**
+     * Pauses the outputs that have a fullscreen window on them and resumes the rest
+     *
+     * @return If every output is paused
+     */
+    bool updatePausedOutputs ();
+    /**
+     * @return If --fullscreen-pause-per-monitor is on, the wallpaper is the desktop background and the fullscreen
+     * detector can tell outputs apart
+     */
+    [[nodiscard]] bool pausesPerMonitor () const;
 
     /** The application context that contains the current app settings */
     ApplicationContext& m_context;
@@ -201,6 +212,12 @@ private:
     bool m_isPaused = false;
     /** Whether the current pause came from SIGUSR1, so its end is logged */
     bool m_pausedByRequest = false;
+    /** Outputs paused by --fullscreen-pause-per-monitor */
+    std::set<std::string> m_pausedOutputs {};
+    /** Paused outputs that skipped a frame, so they need a render to start drawing again */
+    std::set<std::string> m_skippedOutputs {};
+    /** Outputs seen by the last updatePausedOutputs, to notice monitors being connected or disconnected */
+    std::size_t m_lastViewportCount = 0;
     bool m_screenShotTaken = false;
     uint32_t m_nextFrameScreenshot = 0;
     std::chrono::steady_clock::time_point m_screenshotDeadline {};

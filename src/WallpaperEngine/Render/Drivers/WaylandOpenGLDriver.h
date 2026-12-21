@@ -71,8 +71,12 @@ public:
     glm::ivec2 getFramebufferSize () const override;
     uint32_t getFrameCounter () const override;
     void dispatchEventQueue () override;
+    void dispatchPendingEvents () override;
     [[nodiscard]] void* getProcAddress (const char* name) const override;
 
+    /**
+     * Frees a viewport whose layer surface the compositor closed
+     */
     void onLayerClose (Output::WaylandOutputViewport*);
     void onOutputAdded (uint32_t waylandName);
     void onOutputRemoved (uint32_t waylandName);
@@ -110,6 +114,10 @@ private:
     void initEGL ();
     void initGLEW ();
     void finishEGL () const;
+    /**
+     * Releases everything the viewport holds and takes it out of the screen list
+     */
+    void destroyViewport (Output::WaylandOutputViewport* viewport);
 
     uint32_t m_frameCounter = 0;
     ApplicationContext& m_context;
