@@ -575,7 +575,8 @@ if(BUILD_TESTING)
         src/WallpaperEngine/Testing/Cases/MediaSourceThrottle.cpp
         src/WallpaperEngine/Testing/Cases/MediaSourceFallback.cpp
         src/WallpaperEngine/Testing/Cases/WaylandOutputSelection.cpp
-        src/WallpaperEngine/Testing/Cases/PauseSignals.cpp)
+        src/WallpaperEngine/Testing/Cases/PauseSignals.cpp
+        src/WallpaperEngine/Testing/Cases/BinaryParserHardening.cpp)
 endif()
 
 add_library(
