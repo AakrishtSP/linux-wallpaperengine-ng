@@ -34,6 +34,12 @@ public:
 
     [[nodiscard]] const Image& getImage () const;
     [[nodiscard]] glm::vec2 getSize () const;
+    /**
+     * Masks are painted over the authored layer size; when the puppet canvas grows past it, returns a copy of the
+     * mask padded (edge pixels repeated) so it still lines up with the authored area. Otherwise returns the mask.
+     */
+    [[nodiscard]] std::shared_ptr<const TextureProvider>
+    fitMaskToCanvas (const std::shared_ptr<const TextureProvider>& mask) const;
 
     [[nodiscard]] GLuint getSceneSpacePosition () const;
     [[nodiscard]] GLuint getCopySpacePosition () const;

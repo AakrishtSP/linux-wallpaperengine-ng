@@ -852,6 +852,9 @@ void CPass::setupTextureUniforms () {
 	    auto texture = textureName.find ("_rt_") == 0 || textureName.find ("_alias_") == 0
 		? this->resolveFBO (textureName)
 		: this->getContext ().resolveTexture (textureName);
+	    if (textureName.starts_with ("masks/") && this->m_renderable.is<CImage> ()) {
+		texture = this->m_renderable.as<CImage> ()->fitMaskToCanvas (texture);
+	    }
 
 	    const auto it = this->m_textures.find (index);
 	    const auto chain = std::make_shared<TextureChainEntry> (TextureChainEntry {

@@ -1756,3 +1756,57 @@ GLuint CImage::getPassSpacePosition () const { return this->m_passSpacePosition;
 GLuint CImage::getTexCoordCopy () const { return this->m_texcoordCopy; }
 
 GLuint CImage::getTexCoordPass () const { return this->m_texcoordPass; }
+
+std::shared_ptr<const TextureProvider>
+CImage::fitMaskToCanvas (const std::shared_ptr<const TextureProvider>& mask) const {
+    const glm::vec2 authored = this->getImage ().size;
+    if (!this->m_hasPuppetMesh || mask == nullptr || authored.x <= 0.0f || authored.y <= 0.0f
+	|| (this->m_puppetSize.x <= authored.x && this->m_puppetSize.y <= authored.y)) {
+	return mask;
+    }
+
+    GLint textureWidth = 0, textureHeight = 0;
+    glBindTexture (GL_TEXTURE_2D, mask->getTextureID (0));
+    glGetTexLevelParameteriv (GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &textureWidth);
+    glGetTexLevelParameteriv (GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &textureHeight);
+    const auto width = static_cast<int> (std::min<uint32_t> (mask->getRealWidth (), textureWidth));
+    const auto height = static_cast<int> (std::min<uint32_t> (mask->getRealHeight (), textureHeight));
+    if (width <= 0 || height <= 0) {
+	return mask;
+    }
+
+    // read back as RGBA (decompresses DXT too); R8/RG8 come back as (r, g, 0, 1), as they sample
+    std::vector<uint8_t> source (static_cast<size_t> (textureWidth) * textureHeight * 4);
+    glPixelStorei (GL_PACK_ALIGNMENT, 1);
+    glGetTexImage (GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, source.data ());
+
+    const int paddedWidth
+	= std::max (width, static_cast<int> (std::lround (width * this->m_puppetSize.x / authored.x)));
+    const int paddedHeight
+	= std::max (height, static_cast<int> (std::lround (height * this->m_puppetSize.y / authored.y)));
+    const int offsetX = (paddedWidth - width) / 2;
+    const int offsetY = (paddedHeight - height) / 2;
+
+    std::vector<uint8_t> padded (static_cast<size_t> (paddedWidth) * paddedHeight * 4);
+    for (int y = 0; y < paddedHeight; y++) {
+	const int sourceY = std::clamp (y - offsetY, 0, height - 1);
+	for (int x = 0; x < paddedWidth; x++) {
+	    const int sourceX = std::clamp (x - offsetX, 0, width - 1);
+	    std::memcpy (
+		&padded[(static_cast<size_t> (y) * paddedWidth + x) * 4],
+		&source[(static_cast<size_t> (sourceY) * textureWidth + sourceX) * 4], 4
+	    );
+	}
+    }
+
+    auto result = std::make_shared<CFBO> (
+	"_lwe_puppet_mask", mask->getFormat (), mask->getFlags (), 1.0f, paddedWidth, paddedHeight, paddedWidth,
+	paddedHeight
+    );
+    glBindTexture (GL_TEXTURE_2D, result->getTextureID (0));
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 1);
+    glTexSubImage2D (GL_TEXTURE_2D, 0, 0, 0, paddedWidth, paddedHeight, GL_RGBA, GL_UNSIGNED_BYTE, padded.data ());
+    glPixelStorei (GL_UNPACK_ALIGNMENT, 4);
+    glPixelStorei (GL_PACK_ALIGNMENT, 4);
+    return result;
+}
