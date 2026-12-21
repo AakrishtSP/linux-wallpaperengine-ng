@@ -145,9 +145,27 @@ std::string undefineShadowedMacro (const std::string& source, const std::string&
     });
 }
 
+/** a stray `#endif` with no `#if` (Wallpaper Engine ignores it): drop that line */
+std::string dropUnmatchedEndif (const std::string& source, const std::string& log) {
+    static const std::regex error (R"(ERROR: 0:(\d+): '#endif' : mismatched statements)");
+    std::smatch match;
+    if (!std::regex_search (log, match, error)) {
+	return "";
+    }
+    return rewriteLine (source, std::stoi (match[1]), [&] (const std::string& line) -> std::string {
+	// search, not match: Workshop files often keep their \r line endings
+	static const std::regex endif (R"(^\s*#\s*endif\b)");
+	if (!std::regex_search (line, endif)) {
+	    return "";
+	}
+	sLog.out ("Dropped an unmatched #endif on shader line ", match[1].str ());
+	return "//" + line;
+    });
+}
+
 std::string fixHlslLeniency (const std::string& source, const std::string& log) {
-    for (const auto fixer :
-	 { truncateMismatchedVectors, booleanizeCondition, macroizeGlobalConstant, undefineShadowedMacro }) {
+    for (const auto fixer : { truncateMismatchedVectors, booleanizeCondition, macroizeGlobalConstant,
+			      undefineShadowedMacro, dropUnmatchedEndif }) {
 	if (auto fixed = fixer (source, log); !fixed.empty ()) {
 	    return fixed;
 	}
@@ -349,8 +367,18 @@ std::pair<std::string, std::string> GLSLContext::toGlsl (const std::string& vert
     options.es = false;
     fragmentCompiler.set_common_options (options);
 
-    return { vertexCompiler.compile () + "#if 0\n" + vertex + "\n#endif",
-	     fragmentCompiler.compile () + "#if 0\n" + fragment + "\n#endif" };
+    // the original source is kept for debugging as line comments: inside `#if 0` a stray #endif in a
+    // Workshop shader would end the block early and the driver would compile the rest
+    const auto commented = [] (const std::string& source) {
+	std::string result = "\n";
+	std::istringstream stream (source);
+	for (std::string line; std::getline (stream, line);) {
+	    result += "// " + line + "\n";
+	}
+	return result;
+    };
+
+    return { vertexCompiler.compile () + commented (vertex), fragmentCompiler.compile () + commented (fragment) };
 }
 
 std::unique_ptr<GLSLContext> GLSLContext::sInstance = nullptr;
