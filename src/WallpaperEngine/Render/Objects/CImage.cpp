@@ -910,8 +910,31 @@ glm::vec2 CImage::computePuppetCanvasSize (const glm::vec2& size) const {
     const size_t boneCount = this->m_puppetBones.size ();
 
     std::vector<glm::mat4> skin (boneCount);
+    const auto skinned = [&] (size_t index) {
+	const glm::vec4 base (
+	    this->m_puppetRawPositions[index * 3], this->m_puppetRawPositions[index * 3 + 1],
+	    this->m_puppetRawPositions[index * 3 + 2], 1.0f
+	);
+	glm::vec3 result (0.0f);
+	float totalWeight = 0.0f;
+	for (int component = 0; component < 4; component++) {
+	    const float weight = this->m_puppetVertexWeights[index][component];
+	    const uint32_t bone = this->m_puppetVertexBones[index][component];
+	    if (weight <= 0.0f || bone >= boneCount) {
+		continue;
+	    }
+
+	    result += weight * glm::vec3 (skin[bone] * base);
+	    totalWeight += weight;
+	}
+	return totalWeight <= 0.0f ? glm::vec2 (base) : glm::vec2 (result / totalWeight);
+    };
+    const auto usable = [boneCount] (const PuppetAnimation& animation) {
+	return animation.tracks.size () == boneCount && !animation.tracks.front ().empty ();
+    };
+
     for (const auto& animation : this->m_puppetAnimations) {
-	if (animation.tracks.size () != boneCount) {
+	if (!usable (animation)) {
 	    continue;
 	}
 
@@ -920,33 +943,81 @@ glm::vec2 CImage::computePuppetCanvasSize (const glm::vec2& size) const {
 	    this->evaluatePuppetSkin (animation, static_cast<float> (frame), skin);
 
 	    for (size_t index = 0; index < vertexCount; index++) {
-		const glm::vec4 base (
-		    this->m_puppetRawPositions[index * 3], this->m_puppetRawPositions[index * 3 + 1],
-		    this->m_puppetRawPositions[index * 3 + 2], 1.0f
-		);
-		glm::vec3 result (0.0f);
-		float totalWeight = 0.0f;
-		for (int component = 0; component < 4; component++) {
-		    const float weight = this->m_puppetVertexWeights[index][component];
-		    const uint32_t bone = this->m_puppetVertexBones[index][component];
-		    if (weight <= 0.0f || bone >= boneCount) {
-			continue;
-		    }
-
-		    result += weight * glm::vec3 (skin[bone] * base);
-		    totalWeight += weight;
-		}
-
-		if (totalWeight <= 0.0f) {
-		    result = glm::vec3 (base);
-		} else {
-		    result /= totalWeight;
-		}
-
+		const glm::vec2 result = skinned (index);
 		maxAbsX = std::max (maxAbsX, std::abs (result.x));
 		maxAbsY = std::max (maxAbsY, std::abs (result.y));
 	    }
 	}
+    }
+
+    // updatePuppetAnimation stacks every animation layer, so their motions add up past what any
+    // single animation reaches. Bound each vertex by its starting position plus, per layer, the
+    // furthest that layer alone moves it in each direction (scripts can toggle layers, so all count).
+    std::vector<PuppetAnimationFrame> rest;
+    std::vector<std::pair<const PuppetAnimation*, const ImageAnimationLayer*>> layers;
+    for (const auto& layer : this->getImage ().animationLayers) {
+	const auto animationId = static_cast<uint32_t> (layer->animation->value->getInt ());
+	const auto match = std::find_if (
+	    this->m_puppetAnimations.begin (), this->m_puppetAnimations.end (),
+	    [animationId] (const PuppetAnimation& cur) { return cur.id == animationId; }
+	);
+	if (match == this->m_puppetAnimations.end () || !usable (*match)) {
+	    continue;
+	}
+	if (rest.empty ()) {
+	    for (size_t bone = 0; bone < boneCount; bone++) {
+		rest.push_back (match->tracks[bone].front ());
+	    }
+	}
+	layers.emplace_back (&*match, layer.get ());
+    }
+
+    if (layers.size () < 2) {
+	return { std::ceil (maxAbsX) * 2.0f, std::ceil (maxAbsY) * 2.0f };
+    }
+
+    this->puppetSkinFromPose (rest, skin);
+    std::vector<glm::vec2> start (vertexCount), low (vertexCount, glm::vec2 (0.0f)), high (vertexCount, glm::vec2 (0.0f));
+    for (size_t index = 0; index < vertexCount; index++) {
+	start[index] = skinned (index);
+    }
+
+    for (const auto& [animation, layer] : layers) {
+	const float weight = std::clamp (layer->blend->value->getFloat (), 0.0f, 1.0f);
+	std::vector<glm::vec2> layerLow (vertexCount, glm::vec2 (0.0f)), layerHigh (vertexCount, glm::vec2 (0.0f));
+	for (size_t frame = 0; frame < animation->tracks.front ().size (); frame++) {
+	    auto pose = rest;
+	    for (size_t bone = 0; bone < boneCount; bone++) {
+		const auto& sample = animation->tracks[bone][std::min (frame, animation->tracks[bone].size () - 1)];
+		const auto& first = animation->tracks[bone].front ();
+		if (layer->additive) {
+		    pose[bone].position += (sample.position - first.position) * weight;
+		    pose[bone].rotation += (sample.rotation - first.rotation) * weight;
+		    pose[bone].scale += (sample.scale - first.scale) * weight;
+		} else {
+		    pose[bone].position = glm::mix (pose[bone].position, sample.position, weight);
+		    pose[bone].rotation = glm::mix (pose[bone].rotation, sample.rotation, weight);
+		    pose[bone].scale = glm::mix (pose[bone].scale, sample.scale, weight);
+		}
+	    }
+	    this->puppetSkinFromPose (pose, skin);
+	    for (size_t index = 0; index < vertexCount; index++) {
+		const glm::vec2 offset = skinned (index) - start[index];
+		layerLow[index] = glm::min (layerLow[index], offset);
+		layerHigh[index] = glm::max (layerHigh[index], offset);
+	    }
+	}
+	for (size_t index = 0; index < vertexCount; index++) {
+	    low[index] += layerLow[index];
+	    high[index] += layerHigh[index];
+	}
+    }
+
+    for (size_t index = 0; index < vertexCount; index++) {
+	const glm::vec2 lowest = start[index] + low[index];
+	const glm::vec2 highest = start[index] + high[index];
+	maxAbsX = std::max ({ maxAbsX, std::abs (lowest.x), std::abs (highest.x) });
+	maxAbsY = std::max ({ maxAbsY, std::abs (lowest.y), std::abs (highest.y) });
     }
 
     return { std::ceil (maxAbsX) * 2.0f, std::ceil (maxAbsY) * 2.0f };
