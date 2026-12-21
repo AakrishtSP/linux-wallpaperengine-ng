@@ -140,6 +140,7 @@ private:
     glm::mat4 m_modelViewProjectionCopyInverse = {};
 
     glm::mat4 m_modelMatrix = {};
+    glm::mat4 m_lightSceneModel { 1.0f };
     glm::mat4 m_viewProjectionMatrix = {};
 
     std::shared_ptr<const CFBO> m_mainFBO = nullptr;

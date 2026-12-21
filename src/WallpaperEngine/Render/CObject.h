@@ -34,6 +34,7 @@ public:
      * Resolves the object's transform (origin/scale/angle) by walking the parent chain.
      */
     [[nodiscard]] ResolvedTransform resolveTransform (const Object& object) const;
+    [[nodiscard]] static ResolvedTransform resolveTransform (const Wallpapers::CScene& scene, const Object& object);
 
     /**
      * Computes the object's own transform (origin/scale/angle) without walking the

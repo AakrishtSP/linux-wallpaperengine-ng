@@ -42,6 +42,10 @@ CObject::ResolvedTransform CObject::localTransform (const Object& object) {
 }
 
 CObject::ResolvedTransform CObject::resolveTransform (const Object& object) const {
+    return resolveTransform (this->getScene (), object);
+}
+
+CObject::ResolvedTransform CObject::resolveTransform (const CScene& scene, const Object& object) {
     constexpr int kMaxParentDepth = 32;
 
     // Walk up the parent chain leaf-first, bounded by kMaxParentDepth to guard
@@ -56,7 +60,7 @@ CObject::ResolvedTransform CObject::resolveTransform (const Object& object) cons
 	    sLog.error ("Parent transform chain is too deep; possible cycle at object id=", current->id);
 	    break;
 	}
-	const auto* parentObject = this->getScene ().getObject (current->parent.value ());
+	const auto* parentObject = scene.getObject (current->parent.value ());
 	if (parentObject == nullptr) {
 	    break;
 	}

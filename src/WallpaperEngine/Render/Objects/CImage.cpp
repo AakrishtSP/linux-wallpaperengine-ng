@@ -1430,7 +1430,27 @@ void CImage::render () {
 	    glColorMask (true, true, true, false);
 	}
 
-	(*cur)->render ();
+        auto* pass = *cur;
+        if (pass->usesPointLights ()) {
+            glm::mat4 model = this->m_lightSceneModel;
+            const GLuint position = pass->getPosition ();
+            const bool passthrough = this->getImage ().model->passthrough;
+            if (position == this->m_passSpacePosition
+                || (position == this->m_copySpacePosition && passthrough && this->getImage ().model->fullscreen)) {
+                model = glm::translate (model, glm::vec3 (glm::vec2 (this->m_sceneCenter), 0.0f));
+                model = glm::scale (model, {
+                    (this->m_pos.z - this->m_pos.x) / 2.0f, (this->m_pos.y - this->m_pos.w) / 2.0f, 1.0f
+                });
+            } else if (position != this->m_sceneSpacePosition && !passthrough) {
+                model = glm::translate (model, { this->m_pos.x, this->m_pos.w, 0.0f });
+                model = glm::scale (model, {
+                    (this->m_pos.z - this->m_pos.x) / this->m_size.x,
+                    (this->m_pos.y - this->m_pos.w) / this->m_size.y, 1.0f
+                });
+            }
+            pass->setImageLightTransform (model);
+        }
+        pass->render ();
     }
 
 #if !NDEBUG
@@ -1600,7 +1620,7 @@ CImage::ResolvedTransform CImage::updateGeometryBuffers () {
 }
 
 void CImage::updateScreenSpacePosition () {
-    const ResolvedTransform transform = this->updateGeometryBuffers ();
+    const auto transform = this->updateGeometryBuffers ();
 
     // Build rotation from angles (already in radians from scene.json — see CParticle.cpp:2119)
     // Negate X and Z rotations to account for Y-flipped coordinate system (CParticle.cpp:2120)
@@ -1634,6 +1654,7 @@ void CImage::updateScreenSpacePosition () {
 	mvp = glm::translate (mvp, { x, y, 0.0f });
     }
 
+    this->m_lightSceneModel = glm::translate (rotModel, { 0.0f, 0.0f, transform.origin.z });
     this->m_modelViewProjectionScreen = mvp;
     this->m_modelViewProjectionScreenInverse = glm::inverse (mvp);
     if (this->getImage ().model->passthrough) {

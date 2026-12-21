@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "WallpaperEngine/Render/WallpaperState.h"
+#include "WallpaperEngine/Data/Model/PointLight.h"
 
 #include "CScene.h"
 #include "WallpaperEngine/Logging/Log.h"
@@ -12,6 +13,7 @@
 #include "WallpaperEngine/Data/Model/Wallpaper.h"
 #include "WallpaperEngine/Data/Parsers/ObjectParser.h"
 
+#include <cmath>
 #include <ranges>
 
 extern float g_Time;
@@ -249,6 +251,9 @@ Render::CObject* CScene::dispatchObjectType (const Object& object) {
 	}
 
 	renderObject = new Objects::CParticle (*this, particleData);
+    } else if (object.is<PointLight> ()) {
+        // Lights contribute through the scene shaders and have no geometry of their own.
+        renderObject = new CObject (*this, object);
     } else {
 	sLog.error ("Unknown object type, creating placeholder, empty object: ", object.id);
 	renderObject = new CObject (*this, object);
