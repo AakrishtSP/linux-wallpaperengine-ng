@@ -559,7 +559,8 @@ void CText::render () {
     };
 
     glm::mat4 model = glm::translate (glm::mat4 (1.0f), gl_origin);
-    model = glm::rotate (model, transform.angle, glm::vec3 (0.0f, 0.0f, 1.0f));
+    // same rotation direction as CImage (from upstream PR #759)
+    model = glm::rotate (model, -transform.angle, glm::vec3 (0.0f, 0.0f, 1.0f));
     model = glm::scale (model, transform.scale);
 
     const glm::mat4 mvp = getScene ().getCamera ().getProjection () * getScene ().getCamera ().getLookAt () * model;
