@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <climits>
 #include <numeric>
+#include <tuple>
 #include <unistd.h>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
@@ -631,7 +632,12 @@ void WallpaperApplication::takeScreenshot (const std::filesystem::path& filename
 	    continue;
 	}
 
-	// Get the UV coordinates which define the visible portion based on scaling mode
+	// Get the UV coordinates which define the visible portion based on scaling mode.
+	// Recompute them for this output, because a wallpaper can be shared by outputs
+	// with different sizes or aspect ratios.
+	const glm::ivec4 uvViewport
+	    = wallpaper->getSpanInfo () ? wallpaper->getSpanInfo ()->totalBounds : viewport->viewport;
+	wallpaper->updateUVs (uvViewport, vflip);
 	const auto [ustart, uend, vstart, vend] = wallpaper->getState ().getTextureUVs ();
 
 	captures.push_back (
@@ -818,6 +824,12 @@ void WallpaperApplication::prepareOutputs () {
 	= std::make_unique<WallpaperEngine::Render::RenderContext> (*m_videoDriver, *this, *this->m_mediaSource);
     // create a new background for each screen
 
+    // Reuse a single CVideo (and its libmpv/hwdec decoder) when several non-spanned screens
+    // show the same video file with the same scaling and clamping, and no playlist drives
+    // the screen (a playlist can replace its wallpaper at runtime)
+    using SharedVideoKey = std::tuple<std::string, WallpaperEngine::Render::WallpaperState::TextureUVsScaling, uint32_t>;
+    std::map<SharedVideoKey, std::shared_ptr<WallpaperEngine::Render::CWallpaper>> sharedVideos;
+
     // set all the specific wallpapers required (skip span group synthetic keys)
     for (const auto& [background, info] : this->m_backgrounds) {
 	if (background.rfind ("span:", 0) == 0) {
@@ -831,6 +843,26 @@ void WallpaperApplication::prepareOutputs () {
 	const auto clamp = clampIt != this->m_context.settings.general.screenClamps.end ()
 	    ? clampIt->second
 	    : this->m_context.settings.render.window.clamp;
+
+	if (info->wallpaper->is<Video> () && !this->m_activePlaylists.contains (background)) {
+	    const auto& video = *info->wallpaper->as<Video> ();
+	    const auto rawPath = video.project.assetLocator->physicalPath (video.filename);
+	    std::error_code ec;
+	    auto canonicalPath = std::filesystem::weakly_canonical (rawPath, ec);
+	    if (ec) {
+		canonicalPath = rawPath.lexically_normal ();
+	    }
+
+	    auto& sharedWallpaper = sharedVideos[{ canonicalPath.string (), scaling, clamp }];
+	    if (!sharedWallpaper) {
+		sharedWallpaper = WallpaperEngine::Render::CWallpaper::fromWallpaper (
+		    *info->wallpaper, *m_renderContext, *m_audioContext, m_browserContext.get (), scaling, clamp
+		);
+	    }
+
+	    m_renderContext->setWallpaper (background, sharedWallpaper);
+	    continue;
+	}
 
 	m_renderContext->setWallpaper (
 	    background,
