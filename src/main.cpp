@@ -1,4 +1,5 @@
 #include <csignal>
+#include <cstdlib>
 #include <iostream>
 
 #include "WallpaperEngine/Application/ApplicationContext.h"
@@ -73,7 +74,8 @@ int main (int argc, char* argv[]) {
 		CefRefPtr<CefApp> subprocessApp = new EarlyCefSubprocessApp ();
 		const int exit_code = CefExecuteProcess (main_args, subprocessApp, nullptr);
 		if (exit_code >= 0) {
-		    return exit_code;
+		    // Chromium changes the stack guard after fork, so returning through main's frame aborts
+		    std::exit (exit_code);
 		}
 	    }
 	}
