@@ -17,7 +17,10 @@ extern "C" {
 #undef namespace
 #undef static
 
+#include "WallpaperEngine/Application/PauseSignals.h"
+
 #include <algorithm>
+#include <cerrno>
 #include <poll.h>
 #include <string.h>
 #include <unistd.h>
@@ -345,9 +348,16 @@ int WaylandOpenGLDriver::dispatchWaylandEvents () {
 
     wl_display_flush (display);
 
-    pollfd fd = { .fd = wl_display_get_fd (display), .events = POLLIN, .revents = 0 };
+    // the pause wake fd lets SIGUSR1/SIGUSR2 interrupt the wait right away
+    const int wakeFd = this->m_context.state.general.pauseWakeFd;
+    pollfd fds[2] = { { wl_display_get_fd (display), POLLIN, 0 }, { wakeFd, POLLIN, 0 } };
+    pollfd& fd = fds[0];
 
-    const int ready = poll (&fd, 1, IDLE_DISPATCH_TIMEOUT_MS);
+    const int ready = poll (fds, wakeFd == -1 ? 1 : 2, IDLE_DISPATCH_TIMEOUT_MS);
+
+    if (ready > 0 && wakeFd != -1 && (fds[1].revents & POLLIN)) {
+	PauseSignals::drainWakeFd (wakeFd);
+    }
 
     if (ready > 0 && (fd.revents & POLLIN)) {
 	if (wl_display_read_events (display) == -1) {

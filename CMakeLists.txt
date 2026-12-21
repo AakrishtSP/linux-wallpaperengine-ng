@@ -310,6 +310,8 @@ set(COMMON_SOURCES
 
     src/WallpaperEngine/Application/ApplicationContext.cpp
     src/WallpaperEngine/Application/ApplicationContext.h
+    src/WallpaperEngine/Application/PauseSignals.cpp
+    src/WallpaperEngine/Application/PauseSignals.h
     src/WallpaperEngine/Application/WallpaperApplication.cpp
     src/WallpaperEngine/Application/WallpaperApplication.h
 
@@ -572,7 +574,8 @@ if(BUILD_TESTING)
         src/WallpaperEngine/Testing/Cases/TextPadding.cpp
         src/WallpaperEngine/Testing/Cases/MediaSourceThrottle.cpp
         src/WallpaperEngine/Testing/Cases/MediaSourceFallback.cpp
-        src/WallpaperEngine/Testing/Cases/WaylandOutputSelection.cpp)
+        src/WallpaperEngine/Testing/Cases/WaylandOutputSelection.cpp
+        src/WallpaperEngine/Testing/Cases/PauseSignals.cpp)
 endif()
 
 add_library(
