@@ -12,7 +12,18 @@
     <a href="https://deepwiki.com/Almamu/linux-wallpaperengine"><img src="https://img.shields.io/badge/Deepwiki-Almamu%2Flinux--wallpaperengine-blue?logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACwAAAAyCAYAAAAnWDnqAAAAAXNSR0IArs4c6QAAA05JREFUaEPtmUtyEzEQhtWTQyQLHNak2AB7ZnyXZMEjXMGeK%2FAIi%2BQuHrMnbChYY7MIh8g01fJoopFb0uhhEqqcbWTp06%2Fuv1saEDv4O3n3dV60RfP947Mm9%2FSQc0ICFQgzfc4CYZoTPAswgSJCCUJUnAAoRHOAUOcATwbmVLWdGoH%2F%2FPB8mnKqScAhsD0kYP3j%2FYt5LPQe2KvcXmGvRHcDnpxfL2zOYJ1mFwrryWTz0advv1Ut4CJgf5uhDuDj5eUcAUoahrdY%2F56ebRWeraTjMt%2F00Sh3UDtjgHtQNHwcRGOC98BJEAEymycmYcWwOprTgcB6VZ5JK5TAJ%2BfXGLBm3FDAmn6oPPjR4rKCAoJCal2eAiQp2x0vxTPB3ALO2CRkwmDy5WohzBDwSEFKRwPbknEggCPB%2FimwrycgxX2NzoMCHhPkDwqYMr9tRcP5qNrMZHkVnOjRMWwLCcr8ohBVb1OMjxLwGCvjTikrsBOiA6fNyCrm8V1rP93iVPpwaE%2BgO0SsWmPiXB%2Bjikdf6SizrT5qKasx5j8ABbHpFTx%2BvFXp9EnYQmLx02h1QTTrl6eDqxLnGjporxl3NL3agEvXdT0WmEost648sQOYAeJS9Q7bfUVoMGnjo4AZdUMQku50McDcMWcBPvr0SzbTAFDfvJqwLzgxwATnCgnp4wDl6Aa%2BAx283gghmj%2Bvj7feE2KBBRMW3FzOpLOADl0Isb5587h%2FU4gGvkt5v60Z1VLG8BhYjbzRwyQZemwAd6cCR5%2FXFWLYZRIMpX39AR0tjaGGiGzLVyhse5C9RKC6ai42ppWPKiBagOvaYk8lO7DajerabOZP46Lby5wKjw1HCRx7p9sVMOWGzb%2FvA1hwiWc6jm3MvQDTogQkiqIhJV0nBQBTU%2B3okKCFDy9WwferkHjtxib7t3xIUQtHxnIwtx4mpg26%2FHfwVNVDb4oI9RHmx5WGelRVlrtiw43zboCLaxv46AZeB3IlTkwouebTr1y2NjSpHz68WNFjHvupy3q8TFn3Hos2IAk4Ju5dCo8B3wP7VPr%2FFGaKiG%2BT%2Bv%2BTQqIrOqMTL1VdWV1DdmcbO8KXBz6esmYWYKPwDL5b5FA1a0hwapHiom0r%2FcKaoqr%2B27%2FXcrS5UwSMbQAAAABJRU5ErkJggg%3D%3D" alt="DeepWiki documentation" /></a>
 </p>
 
-# 🖼️ Linux Wallpaper Engine
+# 🖼️ Linux Wallpaper Engine (ng)
+
+> **This is a community fork** of [Almamu/linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine). It tracks upstream `main` and adds open upstream pull requests that fix real problems while they wait for review, plus a few fixes of its own. It is not a rewrite: when upstream merges these changes or lands its `next-v2` rewrite, this fork follows it again. Report bugs here first; if a bug also happens with upstream, report it there too.
+>
+> What this fork adds on top of upstream:
+> - **Scenes:** particles work again with the Dec 2026 Wallpaper Engine assets (#763), flipped image layers such as reflections (#764), puppet-animated characters (#750), hidden layers that other layers are built from, point lights and layer opacity (#762, #749), Workshop shaders that rely on HLSL leniencies (#751), parallax depth (#741), scene scripts that read user properties (#757, #758).
+> - **Text:** correct size, position, parent transforms and rotation (#716, #750, #759).
+> - **Wayland:** wallpaper comes back after a monitor reconnects (#723), no surface resize on mode changes (#736), `--fullscreen-pause-per-monitor` (#705), pause and resume with `SIGUSR1`/`SIGUSR2` (#754).
+> - **Video and web:** fixed GL fence leak (#696), one decoder shared by screens showing the same video (#756), video in web wallpapers (#729), web wallpapers working on Wayland (#687), audio queueing (#740), `--screenshot` waiting for the first video frame (#701).
+> - **Stability:** runs without a D-Bus session bus (#726), media polling every 2 s instead of every frame (#738), no crash on bad JSON values (#721), hardened file parsers (#631), better colour and vector parsing (#715, #719).
+>
+> This fork is developed and tested on Wayland. X11-only pull requests are not taken, apart from one small fullscreen-detection fix (#748) that merged cleanly.
 
 Bring **Wallpaper Engine**-style live wallpapers to Linux! This project allows you to run animated wallpapers from Steam’s Wallpaper Engine right on your desktop.
 
@@ -71,10 +82,10 @@ sudo dnf install gcc g++ cmake libXrandr-devel libXinerama-devel libXcursor-deve
 You can install this directly from the AUR using your favorite AUR helper:
 
 ```bash
-yay -S linux-wallpaperengine-git
+yay -S linux-wallpaperengine-ng-git
 ```
 
-> This installs the latest development version.
+> This builds the latest `main` of this fork. It provides the same `linux-wallpaperengine` command, so tools such as the DankMaterialShell plugin keep working, and it replaces `linux-wallpaperengine-git` (upstream's package) if you have it installed.
 
 **Note:** You’ll still need assets from the official Wallpaper Engine (via Steam). See below for details.
 
@@ -126,8 +137,8 @@ linux-wallpaperengine --assets-dir /path/to/assets
 Clone the repo:
 
 ```bash
-git clone --recurse-submodules https://github.com/Almamu/linux-wallpaperengine.git
-cd linux-wallpaperengine
+git clone --recurse-submodules https://github.com/AakrishtSP/linux-wallpaperengine-ng.git
+cd linux-wallpaperengine-ng
 ```
 
 Build it:
@@ -382,5 +393,6 @@ We'll be looking at improving this in the future, but for now it can be a useful
 
 ## 🙏 Special Thanks
 
+- [Almamu](https://github.com/Almamu) and everyone who contributed to [linux-wallpaperengine](https://github.com/Almamu/linux-wallpaperengine), including the authors of the pull requests merged in this fork
 - [RePKG](https://github.com/notscuffed/repkg) – for texture flag insights
 - [RenderDoc](https://github.com/baldurk/renderdoc) – the best OpenGL debugger out there!
