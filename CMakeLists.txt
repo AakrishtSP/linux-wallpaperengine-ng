@@ -567,7 +567,8 @@ if(BUILD_TESTING)
         src/WallpaperEngine/Testing/Cases/MouseCoordinates.cpp
         src/WallpaperEngine/Testing/Cases/PropertyParser.cpp
         src/WallpaperEngine/Testing/Cases/PulseAudioPlayingDetector.cpp
-        src/WallpaperEngine/Testing/Cases/TextPadding.cpp)
+        src/WallpaperEngine/Testing/Cases/TextPadding.cpp
+        src/WallpaperEngine/Testing/Cases/MediaSourceThrottle.cpp)
 endif()
 
 add_library(
