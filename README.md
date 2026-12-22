@@ -82,7 +82,7 @@ sudo dnf install gcc g++ cmake libXrandr-devel libXinerama-devel libXcursor-deve
 You can install this directly from the AUR using your favorite AUR helper:
 
 ```bash
-yay -S linux-wallpaperengine-ng-git
+yay -S lwpe-ng-git
 ```
 
 > This builds the latest `main` of this fork. It provides the same `linux-wallpaperengine` command, so tools such as the DankMaterialShell plugin keep working, and it replaces `linux-wallpaperengine-git` (upstream's package) if you have it installed.
@@ -137,8 +137,8 @@ linux-wallpaperengine --assets-dir /path/to/assets
 Clone the repo:
 
 ```bash
-git clone --recurse-submodules https://github.com/AakrishtSP/linux-wallpaperengine-ng.git
-cd linux-wallpaperengine-ng
+git clone --recurse-submodules https://github.com/AakrishtSP/lwpe-ng.git
+cd lwpe-ng
 ```
 
 Build it:
